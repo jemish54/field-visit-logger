@@ -60,6 +60,7 @@ class LogVisitScreen extends HookConsumerWidget {
     }
 
     final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Log visit')),
       // The body shrinks above the keyboard, so Save stays reachable.
@@ -92,13 +93,20 @@ class LogVisitScreen extends HookConsumerWidget {
                     children: [
                       for (final option in Outcome.values)
                         ChoiceChip(
-                          avatar: Icon(option.icon),
+                          // Selected = check icon + strong fill, so the choice
+                          // reads at a glance in bright sunlight.
+                          avatar: Icon(
+                            outcome.value == option
+                                ? Icons.check_circle
+                                : option.icon,
+                          ),
                           label: Text(option.label),
                           labelPadding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 6,
                           ),
                           selected: outcome.value == option,
+                          selectedColor: colors.primaryContainer,
                           showCheckmark: false,
                           onSelected: (_) => outcome.value = option,
                         ),
@@ -109,9 +117,7 @@ class LogVisitScreen extends HookConsumerWidget {
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
                         outcomeError()!,
-                        style: text.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
+                        style: text.bodySmall?.copyWith(color: colors.error),
                       ),
                     ),
                   const SizedBox(height: 24),
