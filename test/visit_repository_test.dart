@@ -59,4 +59,23 @@ void main() {
       expect(today.map((v) => v.shopName), ['Evening', 'Midnight']);
     },
   );
+
+  test('recent shops are distinct, most recently visited first', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    var hour = 8;
+    final repo = VisitRepository(
+      db,
+      clock: () => DateTime(2026, 12, 19, hour++),
+    );
+    for (final shop in ['Bakery', 'Corner Store', 'Bakery', 'Pharmacy']) {
+      await repo.add(shopName: shop, outcome: Outcome.order);
+    }
+
+    expect(await repo.watchRecentShopNames().first, [
+      'Pharmacy',
+      'Bakery',
+      'Corner Store',
+    ]);
+  });
 }

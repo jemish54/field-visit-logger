@@ -33,6 +33,17 @@ class VisitRepository {
     return query.watch();
   }
 
+  /// Distinct shop names, most recently visited first, for one-tap reuse.
+  Stream<List<String>> watchRecentShopNames({int limit = 8}) {
+    final lastVisit = _visits.createdAt.max();
+    final query = _db.selectOnly(_visits)
+      ..addColumns([_visits.shopName, lastVisit])
+      ..groupBy([_visits.shopName])
+      ..orderBy([OrderingTerm.desc(lastVisit)])
+      ..limit(limit);
+    return query.map((row) => row.read(_visits.shopName)!).watch();
+  }
+
   /// Durably saves a new visit as `pending`. Returns once SQLite has it, so a
   /// crash or signal drop afterwards can't lose it.
   Future<Visit> add({

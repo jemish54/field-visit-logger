@@ -69,3 +69,7 @@ Stream<List<Visit>> todayVisits(Ref ref) {
   final now = ref.watch(clockProvider)();
   return ref.watch(visitRepositoryProvider).watchDay(now);
 }
+
+@riverpod
+Stream<List<String>> recentShops(Ref ref) =>
+    ref.watch(visitRepositoryProvider).watchRecentShopNames();

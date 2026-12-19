@@ -282,3 +282,42 @@ final class TodayVisitsProvider
 }
 
 String _$todayVisitsHash() => r'85d8060c7c3278a4a469d253038373d8417bdd44';
+
+@ProviderFor(recentShops)
+final recentShopsProvider = RecentShopsProvider._();
+
+final class RecentShopsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<String>>,
+          List<String>,
+          Stream<List<String>>
+        >
+    with $FutureModifier<List<String>>, $StreamProvider<List<String>> {
+  RecentShopsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'recentShopsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recentShopsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<String>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<String>> create(Ref ref) {
+    return recentShops(ref);
+  }
+}
+
+String _$recentShopsHash() => r'e6176f6e1d4cab1b0a609f94f1896f7f5f2bc6c2';
