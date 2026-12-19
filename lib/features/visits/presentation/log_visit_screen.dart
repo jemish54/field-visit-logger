@@ -23,13 +23,14 @@ class LogVisitScreen extends HookConsumerWidget {
     final saving = useState(false);
     useListenable(shopName); // Clear the error as soon as the agent types.
 
-    final shopError = shopName.text.trim().isEmpty
-        ? 'Enter the shop name'
-        : null;
-    final outcomeError = outcome.value == null ? 'Choose an outcome' : null;
+    String? shopError() =>
+        shopName.text.trim().isEmpty ? 'Enter the shop name' : null;
+    String? outcomeError() =>
+        outcome.value == null ? 'Choose an outcome' : null;
 
     Future<void> save() async {
-      if (shopError != null || outcomeError != null) {
+      // Read live values, not ones captured at the last build.
+      if (shopError() != null || outcomeError() != null) {
         showErrors.value = true;
         return;
       }
@@ -79,7 +80,7 @@ class LogVisitScreen extends HookConsumerWidget {
                     decoration: InputDecoration(
                       labelText: 'Shop name',
                       prefixIcon: const Icon(Icons.storefront_outlined),
-                      errorText: showErrors.value ? shopError : null,
+                      errorText: showErrors.value ? shopError() : null,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -103,11 +104,11 @@ class LogVisitScreen extends HookConsumerWidget {
                         ),
                     ],
                   ),
-                  if (showErrors.value && outcomeError != null)
+                  if (showErrors.value && outcomeError() != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        outcomeError,
+                        outcomeError()!,
                         style: text.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.error,
                         ),
