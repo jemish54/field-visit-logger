@@ -15,6 +15,7 @@ class App extends ConsumerWidget {
 
     return MaterialApp(
       title: 'Field Visits',
+      debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       home: const TodayVisitsScreen(),
