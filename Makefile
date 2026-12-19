@@ -12,11 +12,13 @@ test: ## Run the tests
 	$(FLUTTER) test
 
 check: ## Format check, static analysis and tests
+	$(FLUTTER) pub get
 	$(DART) format --output=none --set-exit-if-changed lib test
 	$(FLUTTER) analyze
 	$(FLUTTER) test
 
 gen: ## Regenerate drift, freezed and Riverpod code
+	$(FLUTTER) pub get
 	$(DART) run build_runner build
 
 clean: ## Remove build outputs
