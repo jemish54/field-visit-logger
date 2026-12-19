@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../features/visits/domain/visit.dart';
 
 /// "Ink on paper": a warm, high-contrast palette that stays legible in direct
-/// sunlight. Outcome colours and sync colours live on separate hue families so
-/// a stop's *result* never reads as its *upload state*.
+/// sunlight (every text pairing meets WCAG AA, 4.5:1). Outcomes own the four
+/// hues; sync states use neutrals plus blue (sent) and red (not sent), so a
+/// stop's *result* never reads as its *upload state*.
 @immutable
 class FieldColors extends ThemeExtension<FieldColors> {
   const FieldColors({
@@ -17,26 +18,30 @@ class FieldColors extends ThemeExtension<FieldColors> {
     required this.followUp,
     required this.noSale,
     required this.closed,
+    required this.onOutcome,
+    required this.waiting,
     required this.sent,
     required this.failed,
   });
 
   final Color paper, card, ink, muted, hairline;
-  final Color order, followUp, noSale, closed;
-  final Color sent, failed;
+  final Color order, followUp, noSale, closed, onOutcome;
+  final Color waiting, sent, failed;
 
   static const light = FieldColors(
     paper: Color(0xFFF4F1EA),
     card: Color(0xFFFFFDF8),
     ink: Color(0xFF1C1B18),
-    muted: Color(0xFF6B675E),
+    muted: Color(0xFF67635A),
     hairline: Color(0xFFDDD7CA),
     order: Color(0xFF1F7A4D),
-    followUp: Color(0xFFB26B00),
+    followUp: Color(0xFF9A5B00),
     noSale: Color(0xFF5B6675),
     closed: Color(0xFF8A4F7D),
+    onOutcome: Color(0xFFFFFFFF),
+    waiting: Color(0xFF3F3B33),
     sent: Color(0xFF2563A8),
-    failed: Color(0xFFC8352A),
+    failed: Color(0xFFB42318),
   );
 
   static const dark = FieldColors(
@@ -49,6 +54,8 @@ class FieldColors extends ThemeExtension<FieldColors> {
     followUp: Color(0xFFE6A23C),
     noSale: Color(0xFF9AA6B5),
     closed: Color(0xFFC98DBB),
+    onOutcome: Color(0xFF151412),
+    waiting: Color(0xFFD8D3C8),
     sent: Color(0xFF7FB2F0),
     failed: Color(0xFFFF7A6E),
   );

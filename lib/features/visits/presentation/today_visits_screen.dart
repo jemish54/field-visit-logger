@@ -1,7 +1,6 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/clock.dart';
 import '../../../core/theme.dart';
 import '../data/photo_store.dart';
 import '../domain/visit.dart';
@@ -57,7 +56,7 @@ class _Route extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(syncEngineProvider);
     final header = DayHeader(
-      today: ref.watch(clockProvider)(),
+      today: ref.watch(todayProvider),
       visits: visits,
       online: ref.watch(networkOnlineProvider),
       onRetryFailed: engine.retry,

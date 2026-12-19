@@ -66,11 +66,20 @@ SyncEngine syncEngine(Ref ref) {
 
 // ── Screen state ────────────────────────────────────────────────────────────
 
+/// The local day on screen. It moves on at midnight, and `App` re-checks it
+/// on resume, since timers don't fire while the app is suspended.
 @riverpod
-Stream<List<Visit>> todayVisits(Ref ref) {
+DateTime today(Ref ref) {
   final now = ref.watch(clockProvider)();
-  return ref.watch(visitRepositoryProvider).watchDay(now);
+  final day = localDayRange(now);
+  final midnight = Timer(day.end.difference(now), ref.invalidateSelf);
+  ref.onDispose(midnight.cancel);
+  return day.start;
 }
+
+@riverpod
+Stream<List<Visit>> todayVisits(Ref ref) =>
+    ref.watch(visitRepositoryProvider).watchDay(ref.watch(todayProvider));
 
 @riverpod
 Stream<List<String>> recentShops(Ref ref) =>

@@ -134,25 +134,34 @@ class _PhotoThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => showDialog<void>(
-        context: context,
-        barrierColor: Colors.black87,
-        builder: (context) => GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: InteractiveViewer(child: Image.file(photo)),
+    return Semantics(
+      button: true,
+      label: 'Open shop-front photo',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => showDialog<void>(
+          context: context,
+          barrierColor: Colors.black87,
+          builder: (context) => Semantics(
+            button: true,
+            label: 'Close photo',
+            child: GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: InteractiveViewer(child: Image.file(photo)),
+            ),
+          ),
         ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Image.file(
-          photo,
-          width: 128,
-          height: 84,
-          fit: BoxFit.cover,
-          cacheWidth: 384,
-          semanticLabel: 'Shop-front photo',
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Image.file(
+            photo,
+            width: 128,
+            height: 84,
+            fit: BoxFit.cover,
+            cacheWidth: 384,
+            semanticLabel: 'Shop-front photo',
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
         ),
       ),
     );
@@ -191,7 +200,7 @@ class _RouteMarker extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: Icon(icon, size: 18, color: Colors.white),
+            child: Icon(icon, size: 18, color: context.field.onOutcome),
           ),
           Expanded(
             child: Container(

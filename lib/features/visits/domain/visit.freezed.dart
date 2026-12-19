@@ -18,7 +18,7 @@ mixin _$Visit {
 
 /// Client-generated UUID; doubles as the server's idempotency key.
  String get id; String get shopName; Outcome get outcome; String get note; DateTime get createdAt;/// Shop-front photo, relative to the app's photo store.
-@_local String? get photoFile;@_local SyncStatus get syncStatus;/// Failed server attempts since the last success or manual retry.
+@_local String? get photoFile;@_local SyncStatus get syncStatus;/// Failed server attempts; a manual retry resets it.
 @_local int get attempts;@_local String? get lastError;
 /// Create a copy of Visit
 /// with the given fields replaced by the non-null parameter values.
@@ -238,7 +238,7 @@ class _Visit implements Visit {
 /// Shop-front photo, relative to the app's photo store.
 @override@_local final  String? photoFile;
 @override@_local final  SyncStatus syncStatus;
-/// Failed server attempts since the last success or manual retry.
+/// Failed server attempts; a manual retry resets it.
 @override@_local final  int attempts;
 @override@_local final  String? lastError;
 

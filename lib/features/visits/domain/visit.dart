@@ -38,7 +38,7 @@ abstract class Visit with _$Visit {
     // Device-only bookkeeping below: never sent to the server.
     @_local @Default(SyncStatus.pending) SyncStatus syncStatus,
 
-    /// Failed server attempts since the last success or manual retry.
+    /// Failed server attempts; a manual retry resets it.
     @_local @Default(0) int attempts,
     @_local String? lastError,
   }) = _Visit;

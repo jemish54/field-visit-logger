@@ -35,7 +35,7 @@ class SyncTicks extends StatelessWidget {
       Visit(syncStatus: SyncStatus.pending) => (
         const Icon(Icons.autorenew_rounded),
         'Retrying',
-        c.followUp,
+        c.waiting,
       ),
       Visit(syncStatus: SyncStatus.failed) => (
         const Icon(Icons.error_rounded),

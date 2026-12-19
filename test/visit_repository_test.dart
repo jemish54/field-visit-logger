@@ -1,10 +1,13 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:field_visit_logger/core/clock.dart';
 import 'package:field_visit_logger/core/db/app_database.dart';
 import 'package:field_visit_logger/features/visits/data/visit_repository.dart';
 import 'package:field_visit_logger/features/visits/domain/visit.dart';
+import 'package:field_visit_logger/features/visits/presentation/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 void main() {
   test(
@@ -59,6 +62,38 @@ void main() {
       expect(today.map((v) => v.shopName), ['Evening', 'Midnight']);
     },
   );
+
+  test('the list moves on to the new day at midnight', () async {
+    var now = DateTime(2026, 12, 19, 23, 59, 59, 950);
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        clockProvider.overrideWithValue(() => now),
+      ],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(todayVisitsProvider, (_, _) {});
+    addTearDown(sub.close);
+    final repo = container.read(visitRepositoryProvider);
+
+    Future<List<String>> shown() async {
+      await pumpEventQueue(); // Let drift's query stream catch up.
+      final visits = await container.read(todayVisitsProvider.future);
+      return [for (final v in visits) v.shopName];
+    }
+
+    await repo.add(shopName: 'Late call', outcome: Outcome.order);
+    expect(await shown(), ['Late call']);
+
+    now = DateTime(2026, 12, 20, 0, 0, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 100)); // Midnight.
+    await repo.add(shopName: 'Early call', outcome: Outcome.order);
+
+    expect(container.read(todayProvider), DateTime(2026, 12, 20));
+    expect(await shown(), ['Early call']);
+  });
 
   test('recent shops are distinct, most recently visited first', () async {
     final db = AppDatabase(NativeDatabase.memory());

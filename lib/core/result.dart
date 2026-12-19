@@ -31,3 +31,9 @@ final class ServerFailure extends Failure {
   const ServerFailure(this.statusCode) : super('Server error $statusCode');
   final int statusCode;
 }
+
+/// The client threw instead of answering (a timeout, a broken socket): handled
+/// like a server error, so the visit is retried and never stuck mid-upload.
+final class UnexpectedFailure extends Failure {
+  UnexpectedFailure(Object error) : super('$error');
+}

@@ -43,37 +43,47 @@ class LogVisitScreen extends HookConsumerWidget {
         unawaited(HapticFeedback.heavyImpact());
         return;
       }
-      saving.value = true;
+      // Read everything up front: nothing after an await may depend on this
+      // screen still being mounted.
       final messenger = ScaffoldMessenger.of(context);
       final navigator = Navigator.of(context);
+      final visits = ref.read(visitRepositoryProvider);
+      final engine = ref.read(syncEngineProvider);
+      final online = ref.read(networkOnlineProvider);
+      final (shop, chosen, memo, picked) = (
+        shopName.text,
+        outcome.value!,
+        note.text,
+        photo.value,
+      );
+      final photos = picked == null ? null : ref.read(photoStoreProvider);
+      saving.value = true;
 
       // Local writes only: the network never blocks saving. The photo is
       // made durable first, so a saved visit never points at a purged file.
-      final picked = photo.value;
-      final photoFile = picked == null
-          ? null
-          : await ref.read(photoStoreProvider).keep(picked);
-      await ref
-          .read(visitRepositoryProvider)
-          .add(
-            shopName: shopName.text,
-            outcome: outcome.value!,
-            note: note.text,
-            photoFile: photoFile,
-          );
-      unawaited(ref.read(syncEngineProvider).syncPending());
+      try {
+        final photoFile = await photos?.keep(picked!);
+        await visits.add(
+          shopName: shop,
+          outcome: chosen,
+          note: memo,
+          photoFile: photoFile,
+        );
+      } on Object {
+        if (context.mounted) saving.value = false;
+        messenger.showSnackBar(
+          const SnackBar(content: Text("Couldn't save. Try again.")),
+        );
+        return;
+      }
+      unawaited(engine.syncPending());
       unawaited(HapticFeedback.mediumImpact());
-
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            ref.read(networkOnlineProvider)
-                ? 'Saved · sending'
-                : 'Saved on your phone',
-          ),
+          content: Text(online ? 'Saved · sending' : 'Saved on your phone'),
         ),
       );
-      navigator.pop();
+      if (context.mounted) navigator.pop();
     }
 
     final c = context.field;
@@ -85,106 +95,109 @@ class LogVisitScreen extends HookConsumerWidget {
         .take(5)
         .toList();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('New visit')),
-      // The body shrinks above the keyboard, so Save stays reachable.
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                children: [
-                  const _Label('Shop'),
-                  TextField(
-                    controller: shopName,
-                    autofocus: true,
-                    style: text.titleLarge,
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      hintText: 'Shop name',
-                      prefixIcon: const Icon(Icons.storefront_outlined),
-                      errorText: showErrors.value ? shopError() : null,
-                    ),
-                  ),
-                  if (suggestions.isNotEmpty)
-                    _RecentShops(
-                      shops: suggestions,
-                      onPick: (name) {
-                        shopName.value = TextEditingValue(
-                          text: name,
-                          selection: TextSelection.collapsed(
-                            offset: name.length,
-                          ),
-                        );
-                        FocusScope.of(context).unfocus();
-                        unawaited(HapticFeedback.selectionClick());
-                      },
-                    ),
-                  const SizedBox(height: 24),
-                  const _Label('How did it go?'),
-                  GridView(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisExtent: 64,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                        ),
-                    children: [
-                      for (final option in Outcome.values)
-                        _OutcomeTile(
-                          outcome: option,
-                          selected: outcome.value == option,
-                          onTap: () {
-                            outcome.value = option;
-                            unawaited(HapticFeedback.selectionClick());
-                          },
-                        ),
-                    ],
-                  ),
-                  if (showErrors.value && outcomeError() != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8, left: 4),
-                      child: Text(
-                        outcomeError()!,
-                        style: text.bodySmall?.copyWith(color: c.failed),
+    return PopScope(
+      canPop: !saving.value, // Finish the write before leaving.
+      child: Scaffold(
+        appBar: AppBar(title: const Text('New visit')),
+        // The body shrinks above the keyboard, so Save stays reachable.
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  children: [
+                    const _Label('Shop'),
+                    TextField(
+                      controller: shopName,
+                      autofocus: true,
+                      style: text.titleLarge,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        hintText: 'Shop name',
+                        prefixIcon: const Icon(Icons.storefront_outlined),
+                        errorText: showErrors.value ? shopError() : null,
                       ),
                     ),
-                  const SizedBox(height: 24),
-                  const _Label('Shop front', optional: true),
-                  PhotoField(
-                    path: photo.value,
-                    onChanged: (path) => photo.value = path,
-                  ),
-                  const SizedBox(height: 24),
-                  const _Label('Note', optional: true),
-                  TextField(
-                    controller: note,
-                    minLines: 3,
-                    maxLines: 6,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      hintText: 'Stock levels, next order, who you met…',
+                    if (suggestions.isNotEmpty)
+                      _RecentShops(
+                        shops: suggestions,
+                        onPick: (name) {
+                          shopName.value = TextEditingValue(
+                            text: name,
+                            selection: TextSelection.collapsed(
+                              offset: name.length,
+                            ),
+                          );
+                          FocusScope.of(context).unfocus();
+                          unawaited(HapticFeedback.selectionClick());
+                        },
+                      ),
+                    const SizedBox(height: 24),
+                    const _Label('How did it go?'),
+                    GridView(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisExtent: 64,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                          ),
+                      children: [
+                        for (final option in Outcome.values)
+                          _OutcomeTile(
+                            outcome: option,
+                            selected: outcome.value == option,
+                            onTap: () {
+                              outcome.value = option;
+                              unawaited(HapticFeedback.selectionClick());
+                            },
+                          ),
+                      ],
                     ),
-                  ),
-                ],
+                    if (showErrors.value && outcomeError() != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8, left: 4),
+                        child: Text(
+                          outcomeError()!,
+                          style: text.bodySmall?.copyWith(color: c.failed),
+                        ),
+                      ),
+                    const SizedBox(height: 24),
+                    const _Label('Shop front', optional: true),
+                    PhotoField(
+                      path: photo.value,
+                      onChanged: (path) => photo.value = path,
+                    ),
+                    const SizedBox(height: 24),
+                    const _Label('Note', optional: true),
+                    TextField(
+                      controller: note,
+                      minLines: 3,
+                      maxLines: 6,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        hintText: 'Stock levels, next order, who you met…',
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: FilledButton.icon(
-                onPressed: saving.value ? null : save,
-                icon: const Icon(Icons.check_rounded),
-                label: const Text('Save visit'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: FilledButton.icon(
+                  onPressed: saving.value ? null : save,
+                  icon: const Icon(Icons.check_rounded),
+                  label: const Text('Save visit'),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -265,7 +278,7 @@ class _OutcomeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.field;
     final tint = c.outcome(outcome);
-    final foreground = selected ? Colors.white : c.ink;
+    final foreground = selected ? c.onOutcome : c.ink;
 
     return Semantics(
       button: true,
@@ -290,7 +303,7 @@ class _OutcomeTile extends StatelessWidget {
               children: [
                 Icon(
                   selected ? Icons.check_circle_rounded : outcome.icon,
-                  color: selected ? Colors.white : tint,
+                  color: selected ? c.onOutcome : tint,
                 ),
                 const SizedBox(width: 10),
                 Expanded(

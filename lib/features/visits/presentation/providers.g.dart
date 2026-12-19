@@ -244,6 +244,55 @@ final class SyncEngineProvider
 
 String _$syncEngineHash() => r'471bb16911b2b0f30725ca089fe0aa0dfe08f025';
 
+/// The local day on screen. It moves on at midnight, and `App` re-checks it
+/// on resume, since timers don't fire while the app is suspended.
+
+@ProviderFor(today)
+final todayProvider = TodayProvider._();
+
+/// The local day on screen. It moves on at midnight, and `App` re-checks it
+/// on resume, since timers don't fire while the app is suspended.
+
+final class TodayProvider
+    extends $FunctionalProvider<DateTime, DateTime, DateTime>
+    with $Provider<DateTime> {
+  /// The local day on screen. It moves on at midnight, and `App` re-checks it
+  /// on resume, since timers don't fire while the app is suspended.
+  TodayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'todayProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$todayHash();
+
+  @$internal
+  @override
+  $ProviderElement<DateTime> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  DateTime create(Ref ref) {
+    return today(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DateTime value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DateTime>(value),
+    );
+  }
+}
+
+String _$todayHash() => r'7a5182892cb772582dbabd951ec4d346d7ad373d';
+
 @ProviderFor(todayVisits)
 final todayVisitsProvider = TodayVisitsProvider._();
 
@@ -281,7 +330,7 @@ final class TodayVisitsProvider
   }
 }
 
-String _$todayVisitsHash() => r'85d8060c7c3278a4a469d253038373d8417bdd44';
+String _$todayVisitsHash() => r'2e83a4590682dccf1c238c101fac71b39fecbe4d';
 
 @ProviderFor(recentShops)
 final recentShopsProvider = RecentShopsProvider._();

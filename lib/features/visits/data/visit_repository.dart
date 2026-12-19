@@ -68,7 +68,10 @@ class VisitRepository {
   Future<List<Visit>> queued() {
     final query = _db.select(_visits)
       ..where((v) => v.syncStatus.equalsValue(SyncStatus.pending))
-      ..orderBy([(v) => OrderingTerm.asc(v.createdAt)]);
+      ..orderBy([
+        (v) => OrderingTerm.asc(v.createdAt),
+        (v) => OrderingTerm.asc(v.rowId),
+      ]);
     return query.get();
   }
 

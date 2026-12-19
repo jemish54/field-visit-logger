@@ -8,6 +8,7 @@ import 'package:field_visit_logger/features/visits/data/photo_store.dart';
 import 'package:field_visit_logger/features/visits/data/sync_engine.dart';
 import 'package:field_visit_logger/features/visits/data/visit_repository.dart';
 import 'package:field_visit_logger/features/visits/domain/visit.dart';
+import 'package:field_visit_logger/features/visits/domain/visit_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -119,18 +120,60 @@ void main() {
   test(
     'losing signal mid-request re-queues without using an attempt',
     () async {
-      // The engine believed it was online, but the request never got out.
-      final engine = engineWith(isOnline: () => true);
-      online = false;
+      api = FakeVisitApi(
+        isOnline: () => online,
+        failRequests: () => serverErrors,
+        latency: const Duration(milliseconds: 50),
+      );
       final visit = await logVisit('Corner Store');
 
-      await engine.syncPending();
+      final pass = engineWith().syncPending();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      online = false; // The signal drops while the request is in flight.
+      await pass;
 
       final queued = await reload(visit);
+      expect(api.requestCount, 1);
       expect(queued.syncStatus, SyncStatus.pending);
       expect(queued.attempts, 0);
     },
   );
+
+  test('a client that throws counts as a failed attempt, not a hang', () async {
+    final engine = SyncEngine(
+      repository: repo,
+      api: _ThrowingApi(),
+      isOnline: () => true,
+      baseBackoff: const Duration(hours: 1),
+    );
+    addTearDown(engine.dispose);
+    final visit = await logVisit('Corner Store');
+
+    await engine.syncPending();
+
+    final retried = await reload(visit);
+    expect(retried.syncStatus, SyncStatus.pending, reason: 'not stuck sending');
+    expect(retried.attempts, 1);
+    expect(retried.lastError, contains('Connection timed out'));
+  });
+
+  test('overlapping sync calls never upload a visit twice', () async {
+    api = FakeVisitApi(
+      isOnline: () => true,
+      failRequests: () => false,
+      latency: const Duration(milliseconds: 20),
+    );
+    final engine = engineWith();
+    await logVisit('Corner Store');
+
+    await Future.wait([
+      engine.syncPending(),
+      engine.syncPending(),
+      engine.syncPending(),
+    ]);
+
+    expect(api.requestCount, 1);
+  });
 
   test(
     'a shop-front photo is kept durably and uploaded with its visit',
@@ -163,11 +206,18 @@ void main() {
 
   test('backoff doubles per failed pass and is capped', () {
     final engine = SyncEngine(repository: repo, api: api, isOnline: () => true);
-    expect([1, 2, 3, 10].map(engine.backoffFor), const [
+    expect([1, 2, 3, 10, 100].map(engine.backoffFor), const [
       Duration(seconds: 2),
       Duration(seconds: 4),
       Duration(seconds: 8),
       Duration(seconds: 30),
+      Duration(seconds: 30),
     ]);
   });
+}
+
+class _ThrowingApi implements VisitApi {
+  @override
+  Future<Result<void>> upload(Visit visit) =>
+      throw const SocketException('Connection timed out');
 }

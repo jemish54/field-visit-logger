@@ -34,6 +34,8 @@ class FakeVisitApi implements VisitApi {
     if (!_isOnline()) return const Err(NetworkFailure());
     requestCount++;
     if (latency > Duration.zero) await Future<void>.delayed(latency);
+    // Signal can drop while the request is in flight.
+    if (!_isOnline()) return const Err(NetworkFailure());
     if (_failRequests()) return const Err(ServerFailure(503));
 
     // Round-trip through a JSON string, exactly what would go over the wire.

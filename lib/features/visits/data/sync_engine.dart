@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import '../../../core/result.dart';
+import '../domain/visit.dart';
 import '../domain/visit_api.dart';
 import 'visit_repository.dart';
 
@@ -57,7 +58,7 @@ class SyncEngine {
   }
 
   Duration backoffFor(int failedPasses) {
-    final delay = baseBackoff * pow(2, failedPasses - 1);
+    final delay = baseBackoff * pow(2, min(failedPasses - 1, 16));
     return delay < maxBackoff ? delay : maxBackoff;
   }
 
@@ -80,7 +81,7 @@ class SyncEngine {
       if (_disposed || !_isOnline()) return;
       await _repository.markSyncing(visit.id);
 
-      switch (await _api.upload(visit)) {
+      switch (await _upload(visit)) {
         case Ok():
           await _repository.markSynced(visit.id);
         case Err(failure: NetworkFailure()):
@@ -99,6 +100,14 @@ class SyncEngine {
       }
     }
     _scheduleRetry(willRetry);
+  }
+
+  Future<Result<void>> _upload(Visit visit) async {
+    try {
+      return await _api.upload(visit);
+    } on Object catch (error) {
+      return Err(UnexpectedFailure(error));
+    }
   }
 
   void _scheduleRetry(bool needed) {

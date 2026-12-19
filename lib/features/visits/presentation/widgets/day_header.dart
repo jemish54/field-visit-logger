@@ -146,7 +146,7 @@ class _SyncStatus extends StatelessWidget {
       (final w, _) when w > 0 && !online => (
         Icons.done_rounded,
         '$w waiting for signal',
-        c.followUp,
+        c.waiting,
       ),
       (final w, _) when w > 0 => (Icons.sync_rounded, 'Sending $w…', c.muted),
       _ => (
