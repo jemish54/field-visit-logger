@@ -32,6 +32,9 @@ abstract class Visit with _$Visit {
     required String note,
     required DateTime createdAt,
 
+    /// Shop-front photo, relative to the app's photo store.
+    @_local String? photoFile,
+
     // Device-only bookkeeping below: never sent to the server.
     @_local @Default(SyncStatus.pending) SyncStatus syncStatus,
 

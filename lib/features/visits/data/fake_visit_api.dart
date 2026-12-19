@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../core/result.dart';
 import '../domain/visit.dart';
 import '../domain/visit_api.dart';
+import 'photo_store.dart';
 
 /// In-memory stand-in for the visits endpoint.
 ///
@@ -14,11 +15,13 @@ class FakeVisitApi implements VisitApi {
     required this._isOnline,
     required this._failRequests,
     this.latency = Duration.zero,
+    this._photos,
   });
 
   final bool Function() _isOnline;
   final bool Function() _failRequests;
   final Duration latency;
+  final PhotoStore? _photos;
 
   /// What the "server" has stored, keyed by visit id.
   final Map<String, Map<String, Object?>> stored = {};
@@ -35,7 +38,17 @@ class FakeVisitApi implements VisitApi {
 
     // Round-trip through a JSON string, exactly what would go over the wire.
     final payload = jsonDecode(jsonEncode(visit.toJson()));
-    stored[visit.id] = payload as Map<String, Object?>;
+    stored[visit.id] = {
+      ...payload as Map<String, Object?>,
+      // A real API would upload the photo (multipart or a pre-signed URL)
+      // and keep its URL; the stub records the bytes it would receive.
+      'photoBytes': ?await _photoBytes(visit.photoFile),
+    };
     return const Ok(null);
+  }
+
+  Future<int?> _photoBytes(String? relative) async {
+    final file = relative == null ? null : _photos?.resolve(relative);
+    return file != null && await file.exists() ? file.length() : null;
   }
 }

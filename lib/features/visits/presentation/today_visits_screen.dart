@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/theme.dart';
+import '../data/photo_store.dart';
 import '../domain/visit.dart';
 import 'log_visit_screen.dart';
 import 'providers.dart';
@@ -74,6 +75,10 @@ class _Route extends ConsumerWidget {
         return VisitStop(
           key: ValueKey(visit.id),
           visit: visit,
+          photo: switch (visit.photoFile) {
+            final file? => ref.read(photoStoreProvider).resolve(file),
+            null => null,
+          },
           isFirst: i == 1,
           isLast: i == visits.length,
           onRetry: () => engine.retry(visit.id),

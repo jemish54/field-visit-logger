@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/clock.dart';
 import '../../../core/db/app_database.dart';
 import '../data/fake_visit_api.dart';
+import '../data/photo_store.dart';
 import '../data/sync_engine.dart';
 import '../data/visit_repository.dart';
 import '../domain/visit.dart';
@@ -37,6 +38,7 @@ VisitApi visitApi(Ref ref) => FakeVisitApi(
   isOnline: () => ref.read(networkOnlineProvider),
   failRequests: () => ref.read(serverErrorsProvider),
   latency: const Duration(milliseconds: 800),
+  photos: ref.watch(photoStoreProvider),
 );
 
 @Riverpod(keepAlive: true)

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme.dart';
@@ -10,12 +12,16 @@ class VisitStop extends StatelessWidget {
   const VisitStop({
     super.key,
     required this.visit,
+    required this.photo,
     required this.isFirst,
     required this.isLast,
     required this.onRetry,
   });
 
   final Visit visit;
+
+  /// Resolved shop-front photo, if the visit has one.
+  final File? photo;
   final bool isFirst;
   final bool isLast;
   final VoidCallback onRetry;
@@ -98,6 +104,10 @@ class VisitStop extends StatelessWidget {
                         style: text.bodyMedium?.copyWith(color: c.muted),
                       ),
                     ],
+                    if (photo case final photo?) ...[
+                      const SizedBox(height: 10),
+                      _PhotoThumb(photo: photo),
+                    ],
                     if (failed) ...[
                       const SizedBox(height: 8),
                       Text(
@@ -110,6 +120,39 @@ class VisitStop extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small shop-front preview; tap for full screen.
+class _PhotoThumb extends StatelessWidget {
+  const _PhotoThumb({required this.photo});
+
+  final File photo;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => showDialog<void>(
+        context: context,
+        barrierColor: Colors.black87,
+        builder: (context) => GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: InteractiveViewer(child: Image.file(photo)),
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.file(
+          photo,
+          width: 128,
+          height: 84,
+          fit: BoxFit.cover,
+          cacheWidth: 384,
+          semanticLabel: 'Shop-front photo',
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
         ),
       ),
     );

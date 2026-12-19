@@ -89,6 +89,17 @@ class $VisitsTable extends Visits with TableInfo<$VisitsTable, Visit> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _photoFileMeta = const VerificationMeta(
+    'photoFile',
+  );
+  @override
+  late final GeneratedColumn<String> photoFile = GeneratedColumn<String>(
+    'photo_file',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -99,6 +110,7 @@ class $VisitsTable extends Visits with TableInfo<$VisitsTable, Visit> {
     syncStatus,
     attempts,
     lastError,
+    photoFile,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -153,6 +165,12 @@ class $VisitsTable extends Visits with TableInfo<$VisitsTable, Visit> {
         lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
       );
     }
+    if (data.containsKey('photo_file')) {
+      context.handle(
+        _photoFileMeta,
+        photoFile.isAcceptableOrUnknown(data['photo_file']!, _photoFileMeta),
+      );
+    }
     return context;
   }
 
@@ -184,6 +202,10 @@ class $VisitsTable extends Visits with TableInfo<$VisitsTable, Visit> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      photoFile: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_file'],
+      ),
       syncStatus: $VisitsTable.$convertersyncStatus.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -221,6 +243,7 @@ class VisitsCompanion extends UpdateCompanion<Visit> {
   final Value<SyncStatus> syncStatus;
   final Value<int> attempts;
   final Value<String?> lastError;
+  final Value<String?> photoFile;
   final Value<int> rowid;
   const VisitsCompanion({
     this.id = const Value.absent(),
@@ -231,6 +254,7 @@ class VisitsCompanion extends UpdateCompanion<Visit> {
     this.syncStatus = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.photoFile = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VisitsCompanion.insert({
@@ -242,6 +266,7 @@ class VisitsCompanion extends UpdateCompanion<Visit> {
     required SyncStatus syncStatus,
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.photoFile = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        shopName = Value(shopName),
@@ -258,6 +283,7 @@ class VisitsCompanion extends UpdateCompanion<Visit> {
     Expression<String>? syncStatus,
     Expression<int>? attempts,
     Expression<String>? lastError,
+    Expression<String>? photoFile,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -269,6 +295,7 @@ class VisitsCompanion extends UpdateCompanion<Visit> {
       if (syncStatus != null) 'sync_status': syncStatus,
       if (attempts != null) 'attempts': attempts,
       if (lastError != null) 'last_error': lastError,
+      if (photoFile != null) 'photo_file': photoFile,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -282,6 +309,7 @@ class VisitsCompanion extends UpdateCompanion<Visit> {
     Value<SyncStatus>? syncStatus,
     Value<int>? attempts,
     Value<String?>? lastError,
+    Value<String?>? photoFile,
     Value<int>? rowid,
   }) {
     return VisitsCompanion(
@@ -293,6 +321,7 @@ class VisitsCompanion extends UpdateCompanion<Visit> {
       syncStatus: syncStatus ?? this.syncStatus,
       attempts: attempts ?? this.attempts,
       lastError: lastError ?? this.lastError,
+      photoFile: photoFile ?? this.photoFile,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -328,6 +357,9 @@ class VisitsCompanion extends UpdateCompanion<Visit> {
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
+    if (photoFile.present) {
+      map['photo_file'] = Variable<String>(photoFile.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -345,6 +377,7 @@ class VisitsCompanion extends UpdateCompanion<Visit> {
           ..write('syncStatus: $syncStatus, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
+          ..write('photoFile: $photoFile, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -365,6 +398,7 @@ class _$VisitInsertable implements Insertable<Visit> {
       syncStatus: Value(_object.syncStatus),
       attempts: Value(_object.attempts),
       lastError: Value(_object.lastError),
+      photoFile: Value(_object.photoFile),
     ).toColumns(false);
   }
 }
@@ -395,6 +429,7 @@ typedef $$VisitsTableCreateCompanionBuilder = VisitsCompanion Function({
   required SyncStatus syncStatus,
   Value<int> attempts,
   Value<String?> lastError,
+  Value<String?> photoFile,
   Value<int> rowid,
 });
 typedef $$VisitsTableUpdateCompanionBuilder = VisitsCompanion Function({
@@ -406,6 +441,7 @@ typedef $$VisitsTableUpdateCompanionBuilder = VisitsCompanion Function({
   Value<SyncStatus> syncStatus,
   Value<int> attempts,
   Value<String?> lastError,
+  Value<String?> photoFile,
   Value<int> rowid,
 });
 
@@ -459,6 +495,11 @@ class $$VisitsTableFilterComposer
     column: $table.lastError,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get photoFile => $composableBuilder(
+    column: $table.photoFile,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$VisitsTableOrderingComposer
@@ -509,6 +550,11 @@ class $$VisitsTableOrderingComposer
     column: $table.lastError,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get photoFile => $composableBuilder(
+    column: $table.photoFile,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VisitsTableAnnotationComposer
@@ -546,6 +592,9 @@ class $$VisitsTableAnnotationComposer
 
   GeneratedColumn<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<String> get photoFile =>
+      $composableBuilder(column: $table.photoFile, builder: (column) => column);
 }
 
 class $$VisitsTableTableManager
@@ -584,6 +633,7 @@ class $$VisitsTableTableManager
                 Value<SyncStatus> syncStatus = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<String?> photoFile = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VisitsCompanion(
                 id: id,
@@ -594,6 +644,7 @@ class $$VisitsTableTableManager
                 syncStatus: syncStatus,
                 attempts: attempts,
                 lastError: lastError,
+                photoFile: photoFile,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -606,6 +657,7 @@ class $$VisitsTableTableManager
                 required SyncStatus syncStatus,
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<String?> photoFile = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VisitsCompanion.insert(
                 id: id,
@@ -616,6 +668,7 @@ class $$VisitsTableTableManager
                 syncStatus: syncStatus,
                 attempts: attempts,
                 lastError: lastError,
+                photoFile: photoFile,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

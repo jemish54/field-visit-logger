@@ -151,7 +151,7 @@ final class VisitApiProvider
   }
 }
 
-String _$visitApiHash() => r'0ce2a5571c31138038ffc889638d35e2c1eb5d84';
+String _$visitApiHash() => r'9492eeb8c7a46401a9b9582cc0bfe9062eb76811';
 
 @ProviderFor(visitRepository)
 final visitRepositoryProvider = VisitRepositoryProvider._();

@@ -50,6 +50,7 @@ class VisitRepository {
     required String shopName,
     required Outcome outcome,
     String note = '',
+    String? photoFile,
   }) async {
     final visit = Visit(
       id: _newId(),
@@ -57,6 +58,7 @@ class VisitRepository {
       outcome: outcome,
       note: note.trim(),
       createdAt: _clock(),
+      photoFile: photoFile,
     );
     await _db.into(_visits).insert(visit.toInsertable());
     return visit;

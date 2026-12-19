@@ -6,9 +6,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme.dart';
+import '../data/photo_store.dart';
 import '../domain/visit.dart';
 import 'providers.dart';
 import 'widgets/outcome_style.dart';
+import 'widgets/photo_field.dart';
 
 /// A short modal task: who, how it went, anything to remember. Save.
 class LogVisitScreen extends HookConsumerWidget {
@@ -24,6 +26,7 @@ class LogVisitScreen extends HookConsumerWidget {
     final shopName = useTextEditingController();
     final note = useTextEditingController();
     final outcome = useState<Outcome?>(null);
+    final photo = useState<String?>(null);
     final showErrors = useState(false);
     final saving = useState(false);
     useListenable(shopName); // Live validation + recent-shop filtering.
@@ -44,13 +47,19 @@ class LogVisitScreen extends HookConsumerWidget {
       final messenger = ScaffoldMessenger.of(context);
       final navigator = Navigator.of(context);
 
-      // Local write only (milliseconds): the network never blocks saving.
+      // Local writes only: the network never blocks saving. The photo is
+      // made durable first, so a saved visit never points at a purged file.
+      final picked = photo.value;
+      final photoFile = picked == null
+          ? null
+          : await ref.read(photoStoreProvider).keep(picked);
       await ref
           .read(visitRepositoryProvider)
           .add(
             shopName: shopName.text,
             outcome: outcome.value!,
             note: note.text,
+            photoFile: photoFile,
           );
       unawaited(ref.read(syncEngineProvider).syncPending());
       unawaited(HapticFeedback.mediumImpact());
@@ -147,6 +156,12 @@ class LogVisitScreen extends HookConsumerWidget {
                         style: text.bodySmall?.copyWith(color: c.failed),
                       ),
                     ),
+                  const SizedBox(height: 24),
+                  const _Label('Shop front', optional: true),
+                  PhotoField(
+                    path: photo.value,
+                    onChanged: (path) => photo.value = path,
+                  ),
                   const SizedBox(height: 24),
                   const _Label('Note', optional: true),
                   TextField(

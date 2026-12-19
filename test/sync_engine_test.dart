@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:field_visit_logger/core/db/app_database.dart';
 import 'package:field_visit_logger/core/result.dart';
 import 'package:field_visit_logger/features/visits/data/fake_visit_api.dart';
+import 'package:field_visit_logger/features/visits/data/photo_store.dart';
 import 'package:field_visit_logger/features/visits/data/sync_engine.dart';
 import 'package:field_visit_logger/features/visits/data/visit_repository.dart';
 import 'package:field_visit_logger/features/visits/domain/visit.dart';
@@ -126,6 +129,35 @@ void main() {
       final queued = await reload(visit);
       expect(queued.syncStatus, SyncStatus.pending);
       expect(queued.attempts, 0);
+    },
+  );
+
+  test(
+    'a shop-front photo is kept durably and uploaded with its visit',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('photos');
+      addTearDown(() => dir.delete(recursive: true));
+      final photos = PhotoStore(dir);
+      final picked = File('${dir.path}/picker-temp.jpg')
+        ..writeAsBytesSync(List.filled(2048, 7));
+      api = FakeVisitApi(
+        isOnline: () => true,
+        failRequests: () => false,
+        photos: photos,
+      );
+
+      final photoFile = await photos.keep(picked.path);
+      await picked.delete(); // The OS purges the picker's temp file.
+      final visit = await repo.add(
+        shopName: 'Corner Store',
+        outcome: Outcome.order,
+        photoFile: photoFile,
+      );
+      await engineWith().syncPending();
+
+      expect(photoFile, startsWith('photos/'), reason: 'stored relative');
+      expect((await reload(visit)).photoFile, photoFile);
+      expect(api.stored[visit.id]!['photoBytes'], 2048);
     },
   );
 

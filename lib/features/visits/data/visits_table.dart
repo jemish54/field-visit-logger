@@ -14,6 +14,7 @@ class Visits extends Table {
   TextColumn get syncStatus => textEnum<SyncStatus>()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   TextColumn get lastError => text().nullable()();
+  TextColumn get photoFile => text().nullable()(); // Added in schema v2.
 
   @override
   Set<Column> get primaryKey => {id};
