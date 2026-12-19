@@ -28,7 +28,9 @@ class TodayVisitsScreen extends ConsumerWidget {
             Expanded(
               child: switch (visits) {
                 AsyncData(:final value) => _Route(visits: value),
-                AsyncError(:final error) => Center(child: Text('$error')),
+                AsyncError() => const Center(
+                  child: Text("Couldn't open today's visits. Restart the app."),
+                ),
                 _ => const Center(child: CircularProgressIndicator()),
               },
             ),

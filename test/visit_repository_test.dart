@@ -95,6 +95,41 @@ void main() {
     expect(await shown(), ['Early call']);
   });
 
+  test('upgrading from schema v1 keeps visits and adds photos', () async {
+    final at = DateTime(2026, 12, 19, 9);
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        // A database as the v1 app left it: no photo column.
+        setup: (raw) => raw
+          ..execute('''
+            CREATE TABLE visits (id TEXT NOT NULL PRIMARY KEY,
+              shop_name TEXT NOT NULL, outcome TEXT NOT NULL,
+              note TEXT NOT NULL, created_at INTEGER NOT NULL,
+              sync_status TEXT NOT NULL,
+              attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT)''')
+          ..execute(
+            "INSERT INTO visits VALUES ('v1', 'Corner Store', 'order', '', "
+            "${at.millisecondsSinceEpoch ~/ 1000}, 'synced', 0, NULL)",
+          )
+          ..userVersion = 1,
+      ),
+    );
+    addTearDown(db.close);
+    final repo = VisitRepository(db, clock: () => at);
+
+    final kept = await repo.add(
+      shopName: 'Bakery',
+      outcome: Outcome.order,
+      photoFile: 'photos/a.jpg',
+    );
+    final visits = await repo.watchDay(at).first;
+
+    expect(visits.map((v) => (v.shopName, v.syncStatus, v.photoFile)), [
+      ('Bakery', SyncStatus.pending, kept.photoFile),
+      ('Corner Store', SyncStatus.synced, null),
+    ]);
+  });
+
   test('recent shops are distinct, most recently visited first', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);

@@ -138,11 +138,18 @@ class _SyncStatus extends StatelessWidget {
           v.syncStatus == SyncStatus.syncing,
     );
 
+    final retrying = waiting.where((v) => v.attempts > 0).length;
+
     final (IconData icon, String message, Color color) = switch ((
       waiting.length,
       failed.length,
     )) {
       (_, final f) when f > 0 => (Icons.error_rounded, '$f not sent', c.failed),
+      (_, _) when retrying > 0 && online => (
+        Icons.autorenew_rounded,
+        '$retrying retrying',
+        c.waiting,
+      ),
       (final w, _) when w > 0 && !online => (
         Icons.done_rounded,
         '$w waiting for signal',
